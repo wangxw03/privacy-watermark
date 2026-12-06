@@ -19,7 +19,7 @@ Pick a photo → type the intended use → save. The watermark is light gray, se
 | | |
 |---|---|
 | Requirements | Android 10+ (minSdk 29) |
-| App size | ~22 MB (debug build, no code shrinking) |
+| App size | ~1.7 MB (release build with R8 enabled) |
 | Permissions | **None** — not a single one |
 | Network | **None** — no `INTERNET` permission, it cannot connect |
 | Data upload | **None** — no server, no analytics, no ad SDK |
@@ -53,7 +53,7 @@ A privacy tool that leaks privacy defeats its own purpose. All five points above
 
 Download the latest APK from [Releases](../../releases) and allow "install from unknown sources" when prompted.
 
-You can also build from source (below). Published APKs are debug-signed; for long-term use, build and sign your own.
+Published APKs are **release builds** (R8 code shrinking and resource trimming enabled, ~1.7 MB) but signed with the debug key so they can be distributed as-is. For long-term use on your own device, build it yourself and sign with your own key as described below.
 
 ## Build from source
 
@@ -65,10 +65,12 @@ Requirements:
 
 ```bash
 # from the project root
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-Output: `app/build/outputs/apk/debug/app-debug.apk`.
+Output: `app/build/outputs/apk/release/app-release.apk`, about 1.7 MB.
+
+The release build enables two shrinkers: `isMinifyEnabled` (R8 removes unused code) and `isShrinkResources` (drops unreferenced resources). `app/build.gradle.kts` currently points the release build at the debug signing config; swap in your own keystore before a real release (never commit `*.jks`).
 
 > `settings.gradle.kts` prefers Aliyun Maven mirrors, which are fast in mainland China. Outside China, delete the `maven.aliyun.com` lines to use `google()` / `mavenCentral()` directly.
 

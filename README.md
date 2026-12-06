@@ -19,7 +19,7 @@
 | | |
 |---|---|
 | 适用系统 | Android 10 及以上（minSdk 29） |
-| 应用大小 | 约 22 MB（debug 构建，未做代码压缩） |
+| 应用大小 | 约 1.7 MB（release 构建，已开启 R8 压缩） |
 | 权限 | **无**，一个都不申请 |
 | 网络 | **无**，未声明 `INTERNET` 权限，物理上无法联网 |
 | 数据上传 | **无**，没有服务器，没有统计，没有广告 SDK |
@@ -53,7 +53,7 @@
 
 前往 [Releases](../../releases) 下载最新的 APK，安装时允许「安装未知来源应用」即可。
 
-也可以从源码构建，见下一节。当前发布的 APK 为 debug 签名；如需长期使用，建议自行构建并签名。
+发布的 APK 为 **release 构建**（已开启 R8 代码压缩与资源裁剪，体积约 1.7 MB），但签名沿用了 debug 密钥，便于直接分发。若要在自己的设备上长期使用，建议按下节自行构建并用你自己的密钥签名。
 
 ## 从源码构建
 
@@ -65,10 +65,12 @@
 
 ```bash
 # 在项目根目录
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
+产物位于 `app/build/outputs/apk/release/app-release.apk`，约 1.7 MB。
+
+release 构建已开启两项压缩：`isMinifyEnabled`（R8 删除无用代码）和 `isShrinkResources`（裁掉未引用的资源）。当前 `app/build.gradle.kts` 里 release 用的是 debug 签名配置，正式发布时请换成你自己的 keystore（`*.jks` 不要提交进仓库）。
 
 > `settings.gradle.kts` 优先使用阿里云 Maven 镜像。如果你在海外构建且下载缓慢，可以删掉其中的 `maven.aliyun.com` 行，让 Gradle 直接走 `google()` / `mavenCentral()`。
 

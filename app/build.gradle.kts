@@ -11,13 +11,22 @@ android {
         applicationId = "com.pictool.privacywatermark"
         minSdk = 29
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8：删除无用代码并混淆，显著缩小体积
+            isMinifyEnabled = true
+            // 删除未被引用的资源（大量 AndroidX 多语言字符串会被清掉）
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // TODO: 正式发布前替换为自己的 release 签名配置
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -42,7 +51,16 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/*.version"
+            excludes += "/META-INF/*.kotlin_module"
+            excludes += "/DebugProbesKt.bin"
+            excludes += "/kotlin/**"
         }
+    }
+
+    // 本应用只有简体中文界面，只保留中文和英文资源，减少多语言资源体积
+    defaultConfig {
+        resourceConfigurations += listOf("zh", "en")
     }
 }
 

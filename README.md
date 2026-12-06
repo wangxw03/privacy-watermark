@@ -4,9 +4,9 @@
 
 给那些**系统里没有自带隐私水印功能**的 Android 手机用。完全离线，零权限，零上传。
 
-![效果示例](screenshots/demo.jpg)
+<img src="screenshots/app.jpg" width="340" alt="隐私水印应用界面">
 
-*示例：水印以半透明斜向网格铺满整张照片，证件上的关键信息仍然清晰可读。*
+*选图后水印实时铺满预览，可随时改文案和颜色，确认后保存。*
 
 [English](README_EN.md) | 简体中文
 

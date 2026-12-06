@@ -4,9 +4,9 @@ Stamp a translucent, tiled watermark — for example, "For Zhang San's XX applic
 
 Built for Android phones that **don't ship a built-in privacy watermark** feature. Fully offline, zero permissions, zero uploads.
 
-![Example](screenshots/demo.jpg)
+<img src="screenshots/app.jpg" width="340" alt="Privacy Watermark app">
 
-*Example: the watermark tiles the whole photo in a translucent diagonal grid while the key details stay readable.*
+*The watermark previews live on the selected photo; adjust the text or color and save.*
 
 English | [简体中文](README.md)
 

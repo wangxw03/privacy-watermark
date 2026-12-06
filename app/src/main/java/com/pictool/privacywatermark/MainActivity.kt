@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -40,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -69,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,10 +120,16 @@ private data class ColorOption(val name: String, val rgb: Int)
 private val COLOR_OPTIONS = listOf(
     ColorOption("灰", 0x808080),
     ColorOption("黑", 0x000000),
-    ColorOption("白", 0xFFFFFF),
-    ColorOption("红", 0xE01818),
-    ColorOption("蓝", 0x0066FF),
-    ColorOption("绿", 0x00A32E)
+    ColorOption("白", 0xFFFFFF)
+)
+
+/** 字号三档，值为字号占图片宽度的比例。 */
+private data class TextSizeOption(val name: String, val ratio: Float)
+
+private val TEXT_SIZE_OPTIONS = listOf(
+    TextSizeOption("小", 0.024f),
+    TextSizeOption("中", WatermarkRenderer.DEFAULT_TEXT_SIZE_RATIO),
+    TextSizeOption("大", 0.046f)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,6 +159,8 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
     var hint by remember { mutableStateOf<String?>(null) }
     var savedResult by remember { mutableStateOf<Pair<Bitmap, String>?>(null) }
     var watermarkColor by remember { mutableStateOf(COLOR_OPTIONS[0]) }
+    var textSizeOption by remember { mutableStateOf(TEXT_SIZE_OPTIONS[1]) }
+    var watermarkAlpha by remember { mutableStateOf(WatermarkRenderer.DEFAULT_ALPHA) }
 
     fun loadPreview(src: ImageSource) {
         source = src
@@ -183,6 +194,8 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
             return
         }
         val color = watermarkColor.rgb
+        val sizeRatio = textSizeOption.ratio
+        val alpha = watermarkAlpha
         focusManager.clearFocus()
         saving = true
         hint = null
@@ -197,7 +210,9 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
                         if (mutable !== export) export.recycle()
                         export = mutable
                         val canvas = AndroidCanvas(mutable)
-                        WatermarkRenderer.draw(canvas, mutable.width, mutable.height, content, color)
+                        WatermarkRenderer.draw(
+                            canvas, mutable.width, mutable.height, content, color, sizeRatio, alpha
+                        )
                         val name = ImageSaver.buildName(src.displayName)
                         ImageSaver.save(context, mutable, name)
                         // 留一张小图给结果弹窗确认
@@ -301,6 +316,8 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
                 bitmap = previewBitmap,
                 text = watermarkText.text,
                 color = watermarkColor.rgb,
+                textSizeRatio = textSizeOption.ratio,
+                alpha = watermarkAlpha,
                 loading = loading,
                 onClick = { openPicker() },
                 modifier = Modifier
@@ -342,15 +359,40 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
 
             Spacer(Modifier.height(12.dp))
 
-            ColorPicker(
-                selected = watermarkColor,
-                onSelect = {
-                    watermarkColor = it
+            // 第一行：颜色 + 字号
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ColorPicker(
+                    selected = watermarkColor,
+                    onSelect = {
+                        watermarkColor = it
+                        hint = null
+                    }
+                )
+                Spacer(Modifier.weight(1f))
+                TextSizePicker(
+                    selected = textSizeOption,
+                    onSelect = {
+                        textSizeOption = it
+                        hint = null
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            // 第二行：透明度
+            AlphaSlider(
+                alpha = watermarkAlpha,
+                onChange = {
+                    watermarkAlpha = it
                     hint = null
                 }
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
             Button(
                 onClick = { save() },
@@ -383,20 +425,14 @@ private fun WatermarkScreen(debugFile: File?, debugText: String?) {
 @Composable
 private fun ColorPicker(selected: ColorOption, onSelect: (ColorOption) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            "颜色",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         COLOR_OPTIONS.forEach { option ->
             val isSelected = option.name == selected.name
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF000000.toInt() or option.rgb))
                     .border(
@@ -419,10 +455,71 @@ private fun ColorPicker(selected: ColorOption, onSelect: (ColorOption) -> Unit) 
 }
 
 @Composable
+private fun TextSizePicker(selected: TextSizeOption, onSelect: (TextSizeOption) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TEXT_SIZE_OPTIONS.forEach { option ->
+            val isSelected = option.name == selected.name
+            Box(
+                modifier = Modifier
+                    .size(width = 34.dp, height = 32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                    .clickable { onSelect(option) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    option.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlphaSlider(alpha: Float, onChange: (Float) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "透明度",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Slider(
+            value = alpha,
+            onValueChange = onChange,
+            valueRange = 0.08f..1f,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp)
+        )
+        Text(
+            "${(alpha * 100).roundToInt()}%",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(40.dp),
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+@Composable
 private fun PreviewArea(
     bitmap: Bitmap?,
     text: String,
     color: Int,
+    textSizeRatio: Float,
+    alpha: Float,
     loading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -477,7 +574,9 @@ private fun PreviewArea(
                 native.translate(dx, dy)
                 native.scale(k, k)
                 native.drawBitmap(bitmap, 0f, 0f, null)
-                WatermarkRenderer.draw(native, bitmap.width, bitmap.height, text, color)
+                WatermarkRenderer.draw(
+                    native, bitmap.width, bitmap.height, text, color, textSizeRatio, alpha
+                )
                 native.restore()
             }
         }

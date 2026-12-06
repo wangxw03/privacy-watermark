@@ -28,7 +28,9 @@ Pick a photo → type the intended use → save. The watermark is light gray, se
 
 - **Live preview** — preview and export call the same rendering function, so what you see is what you get.
 - **Custom text** — defaults to a Chinese template; the `xx` placeholder is pre-selected for quick replacement; up to 40 characters.
-- **Six watermark colors** — gray, black, white, red, blue, green. White works well on dark photos.
+- **Three watermark colors** — gray, black, white. White works well on dark photos.
+- **Three font size tiers** — small, medium, large; grid spacing scales with the text so larger sizes never overlap.
+- **Adjustable opacity** — a continuous 8%–100% slider, defaulting to 80%.
 - **Auto orientation** — respects the EXIF orientation, so portrait shots aren't sideways.
 - **Large images don't crash** — preview is downsampled to 2048 px on the long edge, export to 4096 px.
 - **Save location** — `Pictures/隐私水印/` in the system gallery; filenames keep the original name plus a timestamp, and the original is never modified.
